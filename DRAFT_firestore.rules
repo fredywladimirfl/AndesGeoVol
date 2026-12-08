@@ -1,0 +1,183 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerId) {
+      return isVerifiedUser() && request.auth.uid == ownerId;
+    }
+
+    function isValidUserWorkspaceProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'profileRole', 'language',
+          'accentTheme', 'density', 'alertMagThreshold', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'profileRole', 'language',
+          'accentTheme', 'density', 'alertMagThreshold', 'e2eeSalt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid == userId && isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.profileRole in ['volcanologist', 'seismologist', 'early_warning'] &&
+        data.language in ['es', 'en', 'pt'] &&
+        data.accentTheme in ['cyan', 'amber', 'cobalt'] &&
+        data.density in ['compact', 'standard'] &&
+        data.alertMagThreshold is number && data.alertMagThreshold >= 0 && data.alertMagThreshold <= 10 &&
+        (!('e2eeSalt' in data) || (data.e2eeSalt is string && data.e2eeSalt.size() <= 128)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFieldLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'stationCode', 'eventType', 'publicSummary',
+          'magnitudeOrIndex', 'isEncrypted', 'encryptedPayload', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'stationCode', 'eventType', 'publicSummary',
+          'magnitudeOrIndex', 'isEncrypted', 'encryptedPayload', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId) &&
+        data.stationCode is string && data.stationCode.size() >= 2 && data.stationCode.size() <= 32 && data.stationCode.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.eventType in ['seismic', 'volcanic', 'calibration'] &&
+        data.publicSummary is string && data.publicSummary.size() >= 1 && data.publicSummary.size() <= 240 &&
+        data.magnitudeOrIndex is number && data.magnitudeOrIndex >= -5 && data.magnitudeOrIndex <= 100 &&
+        data.isEncrypted is bool &&
+        data.encryptedPayload is string && data.encryptedPayload.size() <= 8192 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAlertRule(data) {
+      return data.keys().hasAll([
+          'ownerId', 'region', 'minMagnitude', 'volcanoId', 'pushEnabled', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'region', 'minMagnitude', 'volcanoId', 'pushEnabled', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId) &&
+        data.region is string && data.region.size() >= 2 && data.region.size() <= 80 &&
+        data.minMagnitude is number && data.minMagnitude >= 0 && data.minMagnitude <= 10 &&
+        data.volcanoId is string && data.volcanoId.size() >= 1 && data.volcanoId.size() <= 64 && data.volcanoId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.pushEnabled is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVolcanoAssessment(data) {
+      return data.keys().hasAll([
+          'ownerId', 'volcanoId', 'volcanoName', 'eruptionProb7d',
+          'eruptionProb30d', 'alertLevel', 'rsamValue', 'so2Flux', 'notesEncrypted', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'volcanoId', 'volcanoName', 'eruptionProb7d',
+          'eruptionProb30d', 'alertLevel', 'rsamValue', 'so2Flux', 'notesEncrypted', 'createdAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId) &&
+        data.volcanoId is string && data.volcanoId.size() >= 1 && data.volcanoId.size() <= 64 && data.volcanoId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.volcanoName is string && data.volcanoName.size() >= 2 && data.volcanoName.size() <= 80 &&
+        data.eruptionProb7d is number && data.eruptionProb7d >= 0 && data.eruptionProb7d <= 100 &&
+        data.eruptionProb30d is number && data.eruptionProb30d >= 0 && data.eruptionProb30d <= 100 &&
+        data.alertLevel in ['Verde', 'Amarillo', 'Naranja', 'Rojo'] &&
+        data.rsamValue is number && data.rsamValue >= 0 && data.rsamValue <= 50000 &&
+        data.so2Flux is number && data.so2Flux >= 0 && data.so2Flux <= 100000 &&
+        data.notesEncrypted is string && data.notesEncrypted.size() <= 4096 &&
+        data.createdAt is timestamp;
+    }
+
+    // /users/{userId} - Owner-isolated workspace profile
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId) &&
+        isValidUserWorkspaceProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId) &&
+        isValidUserWorkspaceProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'profileRole', 'language', 'accentTheme',
+          'density', 'alertMagThreshold', 'e2eeSalt', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // /fieldLogs/{logId} - Daily seismic and volcanic logs (E2EE enabled)
+    match /fieldLogs/{logId} {
+      allow get: if isValidId(logId) && isOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(logId) && isVerifiedUser() &&
+        isValidFieldLog(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(logId) && isOwner(existing().ownerId) &&
+        isValidFieldLog(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'stationCode', 'eventType', 'publicSummary', 'magnitudeOrIndex',
+          'isEncrypted', 'encryptedPayload', 'updatedAt'
+        ]);
+      allow delete: if isValidId(logId) && isOwner(existing().ownerId);
+    }
+
+    // /alertRules/{ruleId} - Nationwide Chile alert rules
+    match /alertRules/{ruleId} {
+      allow get: if isValidId(ruleId) && isOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(ruleId) && isVerifiedUser() &&
+        isValidAlertRule(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(ruleId) && isOwner(existing().ownerId) &&
+        isValidAlertRule(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'region', 'minMagnitude', 'volcanoId', 'pushEnabled', 'updatedAt'
+        ]);
+      allow delete: if isValidId(ruleId) && isOwner(existing().ownerId);
+    }
+
+    // /volcanoAssessments/{assessmentId} - Immutable ML eruption snapshots
+    match /volcanoAssessments/{assessmentId} {
+      allow get: if isValidId(assessmentId) && isOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(assessmentId) && isVerifiedUser() &&
+        isValidVolcanoAssessment(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(assessmentId) && isOwner(existing().ownerId);
+    }
+  }
+}

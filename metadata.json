@@ -1,0 +1,6 @@
+{
+  "name": "AndesGeo",
+  "description": "Plataforma en tiempo real de monitoreo sísmico, análisis espectral y predicción volcánica mediante Machine Learning para Chile.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

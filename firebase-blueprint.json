@@ -1,0 +1,210 @@
+{
+  "entities": {
+    "UserWorkspaceProfile": {
+      "title": "UserWorkspaceProfile",
+      "description": "Observatory user preferences, active profile role, language, and E2EE key derivation salt.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "profileRole": {
+          "type": "string",
+          "enum": ["volcanologist", "seismologist", "early_warning"]
+        },
+        "language": {
+          "type": "string",
+          "enum": ["es", "en", "pt"]
+        },
+        "accentTheme": {
+          "type": "string",
+          "enum": ["cyan", "amber", "cobalt"]
+        },
+        "density": {
+          "type": "string",
+          "enum": ["compact", "standard"]
+        },
+        "alertMagThreshold": {
+          "type": "number"
+        },
+        "e2eeSalt": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "profileRole", "language", "accentTheme", "density", "alertMagThreshold", "createdAt", "updatedAt"]
+    },
+    "FieldLog": {
+      "title": "FieldLog",
+      "description": "Daily seismic or volcanic observation log with optional client-side AES-GCM end-to-end encrypted payload.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stationCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventType": {
+          "type": "string",
+          "enum": ["seismic", "volcanic", "calibration"]
+        },
+        "publicSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "magnitudeOrIndex": {
+          "type": "number"
+        },
+        "isEncrypted": {
+          "type": "boolean"
+        },
+        "encryptedPayload": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 8192
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "stationCode", "eventType", "publicSummary", "magnitudeOrIndex", "isEncrypted", "encryptedPayload", "createdAt", "updatedAt"]
+    },
+    "AlertRule": {
+      "title": "AlertRule",
+      "description": "Nationwide Chile seismic and volcanic push notification threshold rule.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "region": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "minMagnitude": {
+          "type": "number"
+        },
+        "volcanoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pushEnabled": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "region", "minMagnitude", "volcanoId", "pushEnabled", "createdAt", "updatedAt"]
+    },
+    "VolcanoAssessment": {
+      "title": "VolcanoAssessment",
+      "description": "Saved ML volcanic eruption probability snapshot with encrypted analyst notes.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "volcanoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "volcanoName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "eruptionProb7d": {
+          "type": "number"
+        },
+        "eruptionProb30d": {
+          "type": "number"
+        },
+        "alertLevel": {
+          "type": "string",
+          "enum": ["EAV 0", "EAV 1", "EAV 2", "EAV 3", "EAV 4", "EAV 5", "Verde", "Amarillo", "Naranja", "Rojo"]
+        },
+        "rsamValue": {
+          "type": "number"
+        },
+        "so2Flux": {
+          "type": "number"
+        },
+        "notesEncrypted": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4096
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "volcanoId", "volcanoName", "eruptionProb7d", "eruptionProb30d", "alertLevel", "rsamValue", "so2Flux", "notesEncrypted", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspaceProfile" },
+      "description": "Owner-isolated workspace preferences and profile configuration."
+    },
+    "/fieldLogs/{logId}": {
+      "schema": { "$ref": "#/entities/FieldLog" },
+      "description": "Daily seismic/volcanic field logs with client-side E2EE payloads."
+    },
+    "/alertRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/AlertRule" },
+      "description": "User-configured nationwide seismic and volcanic alert rules."
+    },
+    "/volcanoAssessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/VolcanoAssessment" },
+      "description": "Saved ML volcanic eruption probability assessments."
+    }
+  }
+}
